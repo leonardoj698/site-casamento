@@ -1413,7 +1413,7 @@
     function abrirListaCompleta() { document.getElementById('listaCompletaOverlay').style.display = 'block'; }
     function fecharListaCompleta() { document.getElementById('listaCompletaOverlay').style.display = 'none'; }
 
-    function filtrarEOrdenar() {
+function filtrarEOrdenar() {
       try {
         const termoBusca = document.getElementById('buscaPresente').value.toLowerCase();
         const categoria = document.getElementById('filtroCategoria').value;
@@ -1430,15 +1430,24 @@
         });
 
         cards.sort((a, b) => {
+          // 1º critério: joga os itens já presenteados para o final
+          const aPresenteado = a.classList.contains('presenteado') ? 1 : 0;
+          const bPresenteado = b.classList.contains('presenteado') ? 1 : 0;
+          if (aPresenteado !== bPresenteado) {
+            return aPresenteado - bPresenteado;
+          }
+
+          // 2º critério: aplica a ordenação de preço escolhida no filtro
           if (ordenacao === 'padrao') return 0; 
           const precoA = parseFloat(a.getAttribute('data-preco'));
           const precoB = parseFloat(b.getAttribute('data-preco'));
           return (ordenacao === 'menor') ? (precoA - precoB) : (precoB - precoA);
         });
+
         cards.forEach(card => container.appendChild(card));
       } catch(e) {}
     }
-
+    
     function abrirModal(chavePix) {
       document.getElementById("pixKeyInput").value = chavePix;
       document.getElementById("pixModal").style.display = "flex";
@@ -1475,7 +1484,7 @@
       } catch(e) {}
     }, 1000);
 
-    async function carregarReservasDoBanco() {
+async function carregarReservasDoBanco() {
       if (!supabaseClient) return;
       try {
         const { data, error } = await supabaseClient.from('presentes_reservados').select('id_presente');
@@ -1484,6 +1493,7 @@
             const card = document.querySelector(`.card[data-id="${reserva.id_presente}"]`);
             if (card) card.classList.add('presenteado');
           });
+          filtrarEOrdenar(); // Reorganiza a lista jogando os reservados para o fim
         }
       } catch (e) { console.error('Erro ao buscar reservas:', e); }
     }
@@ -1518,6 +1528,7 @@
 
           cartao.classList.add('presenteado');
           botaoClicado.innerText = "💝 Reservado";
+          filtrarEOrdenar(); // Joga o item recém-reservado para o final na hora
           
           document.getElementById('obrigadoMensagem').innerHTML = `A sua reserva do presente <strong>${nomePresente}</strong> foi guardada com sucesso.<br><br>Agradecemos de coração pelo carinho, ${nome.trim()}!`;
           document.getElementById('obrigadoModal').style.display = 'flex';
